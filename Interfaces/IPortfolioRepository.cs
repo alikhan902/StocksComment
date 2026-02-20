@@ -1,11 +1,10 @@
 ﻿using WebApplication1.Models;
 
-namespace WebApplication1.Interfaces
+public interface IPortfolioRepository
 {
-    public interface IPortfolioRepository
-    {
-        Task<List<Stock>> GetUserPortfolio(AppUser user);
-        Task<Portfolio> CreateAsync(Portfolio portfolio);
-        Task<Portfolio> DeletePortfolio(AppUser appUser, string symbol);
-    }
+    Task<List<Portfolio>> GetUserPortfolios(string userId);
+    Task<bool> PortfolioExists(string userId, string name);
+    Task<Portfolio?> GetPortfolioWithStocks(string userId, string name);
+    Task AddPortfolioAsync(Portfolio portfolio);
+    Task SaveAsync();
 }

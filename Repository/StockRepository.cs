@@ -42,10 +42,6 @@ namespace WebApplication1.Repository
         {
             var stocks = _context.Stocks.Include(c => c.Comments).ThenInclude(c => c.AppUser).AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(query.CompanyName))
-            {
-                stocks = stocks.Where(s => s.CompanyName.Contains(query.CompanyName));
-            }
             if (!string.IsNullOrWhiteSpace(query.Symbol))
             {
                 stocks = stocks.Where(s => s.Symbol.Contains(query.Symbol));
@@ -88,11 +84,8 @@ namespace WebApplication1.Repository
             }
 
             existingStock.Symbol = stockDto.Symbol;
-            existingStock.CompanyName = stockDto.CompanyName;
-            existingStock.Purchase = stockDto.Purchase;
-            existingStock.LastDiv = stockDto.LastDiv;
-            existingStock.Industry = stockDto.Industry;
-            existingStock.MarketCap = stockDto.MarketCap;
+            existingStock.PurchasePrice = stockDto.PurchasePrice;
+            existingStock.RealTimePrice = stockDto.RealTimePrice;
 
             await _context.SaveChangesAsync();
 

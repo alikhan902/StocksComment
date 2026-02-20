@@ -225,137 +225,31 @@
         }
       }
     },
-    "/api/portfolio": {
-      "get": {
-        "tags": [
-          "Portfolio"
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      },
+    "/api/Portfolio/Create": {
       "post": {
         "tags": [
           "Portfolio"
-        ],
-        "parameters": [
-          {
-            "name": "symbol",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Portfolio"
-        ],
-        "parameters": [
-          {
-            "name": "symbol",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      }
-    },
-    "/api/stock": {
-      "get": {
-        "tags": [
-          "Stock"
-        ],
-        "parameters": [
-          {
-            "name": "Symbol",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "CompanyName",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "SortBy",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "IsDescending",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "PageNumber",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "PageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Stock"
         ],
         "requestBody": {
           "content": {
             "application/json-patch+json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateStockRequestDto"
+                "$ref": "#/components/schemas/CreatePortfolioDto"
               }
             },
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateStockRequestDto"
+                "$ref": "#/components/schemas/CreatePortfolioDto"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateStockRequestDto"
+                "$ref": "#/components/schemas/CreatePortfolioDto"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateStockRequestDto"
+                "$ref": "#/components/schemas/CreatePortfolioDto"
               }
             }
           }
@@ -367,40 +261,17 @@
         }
       }
     },
-    "/api/stock/{id}": {
-      "get": {
+    "/api/Portfolio/AddStock": {
+      "post": {
         "tags": [
-          "Stock"
+          "Portfolio"
         ],
         "parameters": [
           {
-            "name": "id",
-            "in": "path",
-            "required": true,
+            "name": "portfolioName",
+            "in": "query",
             "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Stock"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
+              "type": "string"
             }
           }
         ],
@@ -408,22 +279,22 @@
           "content": {
             "application/json-patch+json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateStockRequestDto"
+                "$ref": "#/components/schemas/AddStocksDto"
               }
             },
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateStockRequestDto"
+                "$ref": "#/components/schemas/AddStocksDto"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateStockRequestDto"
+                "$ref": "#/components/schemas/AddStocksDto"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateStockRequestDto"
+                "$ref": "#/components/schemas/AddStocksDto"
               }
             }
           }
@@ -433,19 +304,32 @@
             "description": "Success"
           }
         }
-      },
-      "delete": {
+      }
+    },
+    "/api/Portfolio/summary": {
+      "get": {
         "tags": [
-          "Stock"
+          "Portfolio"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/Portfolio/{portfolioName}/details": {
+      "get": {
+        "tags": [
+          "Portfolio"
         ],
         "parameters": [
           {
-            "name": "id",
+            "name": "portfolioName",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "format": "int32"
+              "type": "string"
             }
           }
         ],
@@ -459,6 +343,19 @@
   },
   "components": {
     "schemas": {
+      "AddStocksDto": {
+        "type": "object",
+        "properties": {
+          "symbols": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateCommentDto": {
         "required": [
           "content",
@@ -479,49 +376,12 @@
         },
         "additionalProperties": false
       },
-      "CreateStockRequestDto": {
-        "required": [
-          "companyName",
-          "industry",
-          "lastDiv",
-          "marketCap",
-          "purchase",
-          "symbol"
-        ],
+      "CreatePortfolioDto": {
         "type": "object",
         "properties": {
-          "symbol": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "companyName": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "purchase": {
-            "maximum": 10000000,
-            "minimum": 1,
-            "type": "number",
-            "format": "double"
-          },
-          "lastDiv": {
-            "maximum": 100,
-            "minimum": 0,001,
-            "type": "number",
-            "format": "double"
-          },
-          "industry": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "marketCap": {
-            "maximum": 500000000000,
-            "minimum": 1,
-            "type": "integer",
-            "format": "int64"
+          "name": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -584,53 +444,6 @@
             "maxLength": 280,
             "minLength": 5,
             "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
-      "UpdateStockRequestDto": {
-        "required": [
-          "companyName",
-          "industry",
-          "lastDiv",
-          "marketCap",
-          "purchase",
-          "symbol"
-        ],
-        "type": "object",
-        "properties": {
-          "symbol": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "companyName": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "purchase": {
-            "maximum": 10000000,
-            "minimum": 1,
-            "type": "number",
-            "format": "double"
-          },
-          "lastDiv": {
-            "maximum": 100,
-            "minimum": 0,001,
-            "type": "number",
-            "format": "double"
-          },
-          "industry": {
-            "maxLength": 10,
-            "minLength": 1,
-            "type": "string"
-          },
-          "marketCap": {
-            "maximum": 500000000000,
-            "minimum": 1,
-            "type": "integer",
-            "format": "int64"
           }
         },
         "additionalProperties": false

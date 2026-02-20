@@ -245,7 +245,6 @@ namespace WebApplication1.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AppUserId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Content")
@@ -273,15 +272,24 @@ namespace WebApplication1.Migrations
 
             modelBuilder.Entity("WebApplication1.Models.Portfolio", b =>
                 {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
                     b.Property<string>("AppUserId")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<int>("StockId")
-                        .HasColumnType("int");
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("AppUserId", "StockId");
+                    b.HasKey("Id");
 
-                    b.HasIndex("StockId");
+                    b.HasIndex("AppUserId", "Name")
+                        .IsUnique()
+                        .HasFilter("[AppUserId] IS NOT NULL");
 
                     b.ToTable("Portfolios");
                 });
@@ -294,21 +302,13 @@ namespace WebApplication1.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CompanyName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("PortfolioId")
+                        .HasColumnType("int");
 
-                    b.Property<string>("Industry")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal>("LastDiv")
+                    b.Property<decimal>("PurchasePrice")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<long>("MarketCap")
-                        .HasColumnType("bigint");
-
-                    b.Property<decimal>("Purchase")
+                    b.Property<decimal>("RealTimePrice")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Symbol")
@@ -316,6 +316,8 @@ namespace WebApplication1.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PortfolioId");
 
                     b.ToTable("Stocks");
                 });
@@ -375,9 +377,7 @@ namespace WebApplication1.Migrations
                 {
                     b.HasOne("WebApplication1.Models.AppUser", "AppUser")
                         .WithMany()
-                        .HasForeignKey("AppUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("AppUserId");
 
                     b.HasOne("WebApplication1.Models.Stock", "Stock")
                         .WithMany("Comments")
@@ -392,19 +392,20 @@ namespace WebApplication1.Migrations
                 {
                     b.HasOne("WebApplication1.Models.AppUser", "AppUser")
                         .WithMany("Portfolios")
-                        .HasForeignKey("AppUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("WebApplication1.Models.Stock", "Stock")
-                        .WithMany("Portfolios")
-                        .HasForeignKey("StockId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("AppUserId");
 
                     b.Navigation("AppUser");
+                });
 
-                    b.Navigation("Stock");
+            modelBuilder.Entity("WebApplication1.Models.Stock", b =>
+                {
+                    b.HasOne("WebApplication1.Models.Portfolio", "Portfolio")
+                        .WithMany("Stocks")
+                        .HasForeignKey("PortfolioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Portfolio");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.AppUser", b =>
@@ -412,11 +413,14 @@ namespace WebApplication1.Migrations
                     b.Navigation("Portfolios");
                 });
 
+            modelBuilder.Entity("WebApplication1.Models.Portfolio", b =>
+                {
+                    b.Navigation("Stocks");
+                });
+
             modelBuilder.Entity("WebApplication1.Models.Stock", b =>
                 {
                     b.Navigation("Comments");
-
-                    b.Navigation("Portfolios");
                 });
 #pragma warning restore 612, 618
         }

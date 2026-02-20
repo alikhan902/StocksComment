@@ -7,11 +7,15 @@ namespace WebApplication1.Dtos.Stock
     {
         public int Id { get; set; }
         public string Symbol { get; set; } = string.Empty;
-        public string CompanyName { get; set; } = string.Empty;
-        public decimal Purchase { get; set; }
-        public decimal LastDiv { get; set; }
-        public string Industry { get; set; } = string.Empty;
-        public long MarketCap { get; set; }
+        public decimal PurchasePrice { get; set; }
+        public decimal RealTimePrice { get; set; }
         public List<CommentDto> Comments { get; set; }
+    }
+    public class StockProfDto
+    {
+        public string Symbol { get; set; }
+        public decimal PurchasePrice { get; set; }
+        public decimal RealTimePrice { get; set; }
+        public decimal ProfitLoss => RealTimePrice - PurchasePrice;
     }
 }

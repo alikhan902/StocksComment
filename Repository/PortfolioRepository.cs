@@ -3,52 +3,42 @@ using WebApplication1.Data;
 using WebApplication1.Interfaces;
 using WebApplication1.Models;
 
-namespace WebApplication1.Repository
+public class PortfolioRepository : IPortfolioRepository
 {
-    public class PortfolioRepository : IPortfolioRepository
+    private readonly ApplicationDBContext _context;
+
+    public PortfolioRepository(ApplicationDBContext context)
     {
-        private readonly ApplicationDBContext _context;
-         
-        public PortfolioRepository(ApplicationDBContext context)
-        {
-            _context = context;
-        }
+        _context = context;
+    }
 
-        public async Task<Portfolio> CreateAsync(Portfolio portfolio)
-        {
-            await _context.Portfolios.AddAsync(portfolio);
-            await _context.SaveChangesAsync();
+    public async Task<bool> PortfolioExists(string userId, string name)
+    {
+        return await _context.Portfolios
+            .AnyAsync(p => p.AppUserId == userId && p.Name == name);
+    }
 
-            return portfolio;
-        }
+    public async Task<Portfolio?> GetPortfolioWithStocks(string userId, string name)
+    {
+        return await _context.Portfolios
+            .Include(p => p.Stocks)
+            .FirstOrDefaultAsync(p => p.AppUserId == userId && p.Name == name);
+    }
 
-        public async Task<Portfolio> DeletePortfolio(AppUser appUser, string symbol)
-        {
-            var portfolioModel = await _context.Portfolios.FirstOrDefaultAsync(x => x.AppUserId == appUser.Id && x.Stock.Symbol.ToLower() == symbol.ToLower());
+    public async Task AddPortfolioAsync(Portfolio portfolio)
+    {
+        await _context.Portfolios.AddAsync(portfolio);
+    }
 
-            if (portfolioModel == null) 
-            {
-                return null;
-            }
-            
-            _context.Portfolios.Remove(portfolioModel);
-            await _context.SaveChangesAsync();
-            return portfolioModel;
-        }
-
-        public async Task<List<Stock>> GetUserPortfolio(AppUser user)
-        {
-            return _context.Portfolios.Where(u => u.AppUserId == user.Id)
-                .Select(stock => new Stock
-                {
-                    Id = stock.StockId,
-                    Symbol = stock.Stock.Symbol,
-                    CompanyName = stock.Stock.CompanyName,
-                    Purchase = stock.Stock.Purchase,
-                    LastDiv = stock.Stock.LastDiv,
-                    Industry = stock.Stock.Industry,
-                    MarketCap = stock.Stock.MarketCap
-                }).ToList();
-        }
+    public async Task SaveAsync()
+    {
+        await _context.SaveChangesAsync();
+    }
+    public async Task<List<Portfolio>> GetUserPortfolios(string userId)
+    {
+        return await _context.Portfolios
+            .Include(p => p.Stocks)
+            .Where(p => p.AppUserId == userId)
+            .ToListAsync();
     }
 }

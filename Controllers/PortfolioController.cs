@@ -1,82 +1,121 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.Editing;
+using Microsoft.EntityFrameworkCore;
+using WebApplication1.Data;
+using WebApplication1.Dtos.Portfolio;
+using WebApplication1.Dtos.Stock;
 using WebApplication1.Extensions;
 using WebApplication1.Interfaces;
+using WebApplication1.Mappers;
 using WebApplication1.Models;
 
 namespace WebApplication1.Controllers
 {
-    [Route("api/portfolio")]
     [ApiController]
+    [Route("api/[controller]")]
     public class PortfolioController : ControllerBase
     {
-        private readonly UserManager<AppUser> _userManager;
-        private readonly IStockRepository _stockRepo;
         private readonly IPortfolioRepository _portfolioRepo;
-        public PortfolioController(UserManager<AppUser> userManager, IPortfolioRepository portfolioRepo, IStockRepository stockRepo)
+        private readonly IStockAPIService _stockService;
+        private readonly UserManager<AppUser> _userManager;
+
+        public PortfolioController(
+            UserManager<AppUser> userManager, IPortfolioRepository portfolioRepo, IStockAPIService stockService)
         {
-            _userManager = userManager;
-            _stockRepo = stockRepo;
             _portfolioRepo = portfolioRepo;
+            _stockService = stockService;
+            _userManager = userManager;
         }
 
-        [HttpGet]
+        [HttpPost("Create")]
         [Authorize]
-        public async Task<IActionResult> GetUserPortfolio()
+        public async Task<IActionResult> CreatePortfolio([FromBody] CreatePortfolioDto dto)
         {
-            var username = User.GetUsername();
-            var appUser = await _userManager.FindByNameAsync(username);
-            var userPortfolio = await _portfolioRepo.GetUserPortfolio(appUser);
-            return Ok(userPortfolio);
+            if (string.IsNullOrWhiteSpace(dto.Name))
+                return BadRequest("Portfolio name cannot be empty");
+
+            var user = await _userManager.FindByNameAsync(User.GetUsername());
+            var userId = user?.Id;
+
+            if (await _portfolioRepo.PortfolioExists(userId, dto.Name))
+                return BadRequest("Portfolio name already exists for this user");
+
+            var portfolio = dto.ToPortfolioFromCreate();
+            portfolio.AppUserId = userId;
+
+            await _portfolioRepo.AddPortfolioAsync(portfolio);
+            await _portfolioRepo.SaveAsync();
+
+            return Ok(portfolio.ToCreatePortfolioDto());
         }
 
-        [HttpPost]
+
+
+        [HttpPost("AddStock")]
         [Authorize]
-        public async Task<IActionResult> AddPortfolio(string symbol)
+        public async Task<IActionResult> AddStock([FromQuery] string portfolioName,[FromBody] AddStocksDto dto)
         {
-            var username = User.GetUsername();
-            var appUser = await _userManager.FindByNameAsync(username);
-            var stock = await _stockRepo.GetBySymbolAsync(symbol);
+            if (dto.Symbols == null || dto.Symbols.Count == 0)
+                return BadRequest("No symbols provided");
 
-            if (stock == null) return BadRequest("Stock not found");
+            var user = await _userManager.FindByNameAsync(User.GetUsername());
+            var userId = user?.Id;
 
-            var userPortfolio = await _portfolioRepo.GetUserPortfolio(appUser);
+            var portfolio = await _portfolioRepo
+                .GetPortfolioWithStocks(userId, portfolioName);
 
-            if (userPortfolio.Any(e => e.Symbol.ToLower() == symbol.ToLower())) return BadRequest();
+            if (portfolio == null)
+                return NotFound("Portfolio not found");
 
-            var portfolioModel = new Portfolio
+            foreach (var symbol in dto.Symbols)
             {
-                StockId = stock.Id,
-                AppUserId = appUser.Id
-            };
+                var stockData = await _stockService.GetStockData(symbol);
+                if (stockData == null)
+                    continue;
 
-            await _portfolioRepo.CreateAsync(portfolioModel);
-
-            if (portfolioModel == null)
-            {
-                return BadRequest();
+                portfolio.AddStock(symbol, stockData.Value.purchasePrice, stockData.Value.realTimePrice);
             }
 
-            return Created();
+            await _portfolioRepo.SaveAsync();
+
+            return Ok(portfolio.ToPortfolioDtoAdd());
         }
-        [HttpDelete]
+
+        [HttpGet("summary")]
         [Authorize]
-        public async Task<IActionResult> DeletePortfolio(string symbol)
+        public async Task<IActionResult> GetPortfolioSummary()
         {
-            var username = User.GetUsername();
-            var appUser = await _userManager.FindByNameAsync(username);
-            var userPortfolio = await _portfolioRepo.GetUserPortfolio(appUser);
-            var filteredStock = userPortfolio.Where(s => s.Symbol.ToLower() == symbol.ToLower()).ToList();
+            var user = await _userManager.FindByNameAsync(User.GetUsername());
+            var userId = user?.Id;
 
-            if (filteredStock.Any())
+            var portfolios = await _portfolioRepo.GetUserPortfolios(userId);
+
+            var summaries = portfolios.Select(p => new PortfolioSummaryDto
             {
-                await _portfolioRepo.DeletePortfolio(appUser, symbol);
-            }
-            else return BadRequest();
+                Id = p.Id,
+                Name = p.Name,
+                TotalPurchase = p.Stocks.Sum(s => s.PurchasePrice),
+                TotalCurrent = p.Stocks.Sum(s => s.RealTimePrice)
+            }).ToList();
 
-            return Ok();
+            return Ok(summaries);
         }
+
+        [HttpGet("{portfolioName}/details")]
+        [Authorize]
+        public async Task<IActionResult> GetPortfolioDetails(string portfolioName)
+        {
+            var userId = (await _userManager.FindByNameAsync(User.GetUsername()))?.Id;
+
+            var portfolio = await _portfolioRepo.GetPortfolioWithStocks(userId, portfolioName);
+            if (portfolio == null)
+                return NotFound("Portfolio not found");
+
+            var dto = portfolio.ToDetailDto();
+            return Ok(dto);
+        }
+
     }
 }
