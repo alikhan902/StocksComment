@@ -1,4 +1,8 @@
+StocksFront/build/
+StocksFront/node_modules/
+StocksFront/.env
 .vs/
-bin/
-obj/
-Migrations/
+WebApplication1/.vs/
+WebApplication1/bin/
+WebApplication1/obj
+WebApplication1/Migrations/
