@@ -4,5 +4,5 @@ StocksFront/.env
 .vs/
 WebApplication1/.vs/
 WebApplication1/bin/
-WebApplication1/obj
+WebApplication1/obj/
 WebApplication1/Migrations/
